@@ -1,1 +1,4 @@
-Sep 7 2026, 19:17, RStudio bugging out
+# COMP 551 - Applied Machine Learning
+
+Professor: Pascale Gourdeau \
+Fall 2026
