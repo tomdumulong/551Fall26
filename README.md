@@ -1,4 +1,4 @@
 # COMP 551 - Applied Machine Learning
 
-Professor: Pascale Gourdeau \
+Pascale Gourdeau as Professor \
 Fall 2026
