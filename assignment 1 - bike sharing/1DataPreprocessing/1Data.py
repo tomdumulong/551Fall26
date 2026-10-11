@@ -174,6 +174,7 @@ class LinearRegression:
         # If adding bias w_0 is requested, append a column with N values, all set to "1"
         if self.add_bias:
             X = numpy.column_stack([X, numpy.ones(X.shape[0])])
+
         return X
 
     def fit(self, X, y):
