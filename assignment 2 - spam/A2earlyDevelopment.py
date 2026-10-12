@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import sklearn as sk
+import math
 
 
 rng = np.random.default_rng(seed = 2026) # Changed "RANDOM_SEED" from guidelines to "seed".
@@ -30,50 +31,64 @@ def logistic(x):
     return value
 
 
-def gradient_logistic_regression(x, y, W):
+def gradient_logistic_regression(x, y, w):
     """
     Defines the logistic regression gradient.
     :param x: Instance
     :param y: Binary label
-    :param W: Weights learnt via inference
+    :param w: Weights
     :return: Logistic regression gradient
     """
     N, D = x.shape   # Assign integer values of array's shape to variables N and D
-    y_hat = logistic(x.dot(W))   # Predicted labels
-    gradient_log_reg = np.dot(np.transpose(x), y - y_hat) / N   # lr gradient closed-form derived in lectures
+    y_hat = logistic(x.dot(w))   # Predicted labels
+    gradient = np.dot(np.transpose(x), y - y_hat) / N   # lr gradient closed-form derived in lectures
 
-    return gradient_log_reg
+    return gradient
 
 
-class SGD_logistic_regression:
-    """
-    Defines the logistic regression gradient descent algorithm.
-    :return:
-    """
-    def __init__(self, learning_rate, epochs, iterations):
+class SGD_LogisticRegression:
+
+    def __init__(self, learning_rate, epochs, batch_size):
         """
-        Initializes the logistic regression gradient descent algorithm.
+        Initializes the stochastic gradient descent algorithm for a logistic regression model.
         :param learning_rate:
         :param epochs:
-        :param iterations:
+        :param batch_size:
         """
         self.learning_rate = learning_rate
         self.epochs = epochs
-        self.iterations = iterations
+        self.batch_size = batch_size
 
-    def start(self, x, y, W, gradient_log_reg):
+    def start(self, X, Y, W):
         """
 
-        :param x:
-        :param y:
-        :param W:
-        :param gradient_log_reg:
+        :param X: Design matrix
+        :param Y: Target vector
+        :param W: Weights
         :return:
         """
-        gradient_norm = np.inf     # Ensures gradient algorithm can start properly
-        epoch_count = 0     # Number of epochs limits the number of SGD iterations, i.e., SGD stop delimiter
+        N, D = X.shape   # Assign integer values of array's shape to variables N and D
+        epoch_count = 0     # Number of epochs limits the number of SGD iterations, i.e., SGD stop delimiter variable
 
+        while epoch_count < self.epochs:
+            permutation_551 = rng.permutation(X.shape[0])   # Generates a permutation used for shuffling
+            X = X[permutation_551]   # Shuffle design matrix with said permutation
+            Y = Y[permutation_551]   # Shuffle target vector with said permutation
 
+            for i in range(math.ceil(N/self.batch_size)):
+                start_index = i*self.batch_size
+
+                # Slice design matrix + target vector into  N/batch_size mini-batches
+                X_batch = X[start_index: start_index + self.batch_size]
+                Y_batch = Y[start_index: start_index + self.batch_size]
+
+                # Perform stochastic gradient descent on batch i
+                mini_batch_gradient = gradient_logistic_regression(X_batch, Y_batch, W)
+                W = W - (self.learning_rate * mini_batch_gradient) # Update the weights after SGD iteration
+
+            epoch_count += 1
+
+        return W
 
 
 
@@ -81,4 +96,8 @@ class LogisticRegression:
     def __init__(self,X,y):
         self.X = X
         self.y = y
+
+    def fit(self):
+
+    def predict(self):
 
