@@ -1,12 +1,12 @@
 # Task 1
 # Build a working SGD-trained logistic regression model and observe optimization behavior.
 
+# Import statements and seed initialization
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import sklearn as sk
 import math
-
 rng = np.random.default_rng(seed = 2026) # Changed "RANDOM_SEED" from guidelines to "seed".
 
 
@@ -90,13 +90,34 @@ class SGD_LogisticRegression:
         return W
 
 
-
 class LogisticRegression:
-    def __init__(self,X,y):
-        self.X = X
-        self.y = y
+
+    def __init__(self, add_bias):
+        """
+        Initializes the logistic regression model, with possibility of adding a bias.
+        :param add_bias:
+        :type add_bias: bool
+        """
+        self.add_bias = add_bias
+        pass
+
+    def add_bias_column(self, X):
+        """
+        Appends a column with all values of "1" to the design matrix X.
+
+        :param self:
+        :param X: Design matrix
+        """
+        # Handles case where the design matrix is a 1-d numpy array; returns in shape (N,1)
+        if X.ndim == 1:
+            X = X.reshape(-1, 1)
+
+        # If adding bias w_0 is requested, append a column with N values, all set to "1"
+        if self.add_bias:
+            X = np.column_stack([X, np.ones(X.shape[0])])
 
     def fit(self):
-
+        if self.add_bias:
+            self.add_bias_column()
     def predict(self):
-
+        pass
