@@ -10,16 +10,6 @@ import math
 rng = np.random.default_rng(seed = 2026) # Changed "RANDOM_SEED" from guidelines to "seed".
 
 
-# def ce_loss_function(y, y_hat):
-#     """"
-#     Def
-#     :param y: Binary label
-#     :param y_hat: Predicted label
-#     """
-#     function = np.mean(-y * np.log(y_hat) - (1-y)*np.log(1 - y_hat))
-#     return function
-
-
 # Helper function #1
 def logistic(x):
     """
@@ -94,14 +84,15 @@ class SGD_LogisticRegression:
 
 class LogisticRegression:
 
-    def __init__(self, add_bias):
+    def __init__(self, add_bias, W):
         """
         Initializes the logistic regression model, with possibility of adding a bias.
         :param add_bias:
         :type add_bias: bool
+        :param W: Weights
         """
+        self.W = None
         self.add_bias = add_bias
-        pass
 
     def add_bias_column(self, X):
         """
@@ -132,14 +123,29 @@ class LogisticRegression:
         N, D = X.shape
         initial_weights = np.zeros(D)   # Set all weights to 0 as initial starting point
 
-        W = optimizer.start(X, Y, initial_weights)   # Find final weights via stochastic gradient descent algorithm
-        return W
+        self.W = optimizer.start(X, Y, initial_weights)   # Find final weights via stochastic gradient descent algorithm
+
 
     def predict(self, X):
         """
-
+        Description
         :param X:
         :return:
         """
         if self.add_bias:
             self.add_bias_column(X)
+
+        logit = X @ self.W
+        y_hat = logistic(logit)
+
+
+def ce_loss_function(Y, y_hat):
+    """"
+    Defines the cross-entropy loss function used for logistic regression.
+    :param Y: Binary label
+    :param y_hat: Predicted labels
+    """
+    function = np.mean(-Y * np.log(y_hat) - (1-Y)*np.log(1 - y_hat))
+    return function
+
+
