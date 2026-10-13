@@ -10,16 +10,17 @@ import math
 rng = np.random.default_rng(seed = 2026) # Changed "RANDOM_SEED" from guidelines to "seed".
 
 
-def ce_loss_function(y, y_hat):
-    """"
-    Def
-    :param y: Binary label
-    :param y_hat: Predicted label
-    """
-    function = np.mean(-y * np.log(y_hat) - (1-y)*np.log(1 - y_hat))
-    return function
+# def ce_loss_function(y, y_hat):
+#     """"
+#     Def
+#     :param y: Binary label
+#     :param y_hat: Predicted label
+#     """
+#     function = np.mean(-y * np.log(y_hat) - (1-y)*np.log(1 - y_hat))
+#     return function
 
 
+# Helper function #1
 def logistic(x):
     """
     Defines the standard sigmoid logistic function of the form 1/(1+exp(-x)).
@@ -30,6 +31,7 @@ def logistic(x):
     return value
 
 
+# Helper function #2
 def gradient_logistic_regression(x, y, w):
     """
     Defines the logistic regression gradient.
@@ -116,8 +118,28 @@ class LogisticRegression:
         if self.add_bias:
             X = np.column_stack([X, np.ones(X.shape[0])])
 
-    def fit(self):
+    def fit(self, X, Y, optimizer):
+        """
+
+        :param X:
+        :param Y:
+        :param optimizer: Instance of the class SGD_LogisticRegression
+        :return:
+        """
         if self.add_bias:
-            self.add_bias_column()
-    def predict(self):
-        pass
+            self.add_bias_column(X)
+
+        N, D = X.shape
+        initial_weights = np.zeros(D)   # Set all weights to 0 as initial starting point
+
+        W = optimizer.start(X, Y, initial_weights)   # Find final weights via stochastic gradient descent algorithm
+        return W
+
+    def predict(self, X):
+        """
+
+        :param X:
+        :return:
+        """
+        if self.add_bias:
+            self.add_bias_column(X)
