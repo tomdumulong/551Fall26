@@ -5,7 +5,7 @@
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-import sklearn as sk
+from sklearn.model_selection import train_test_split
 import math
 rng = np.random.default_rng(seed = 2026) # Changed "RANDOM_SEED" from guidelines to "seed".
 
@@ -139,13 +139,28 @@ class LogisticRegression:
         y_hat = logistic(logit)
 
 
-def ce_loss_function(Y, y_hat):
+def regularized_cross_entropy_loss_function(Y, y_hat, regularization_strength):
     """"
-    Defines the cross-entropy loss function used for logistic regression.
-    :param Y: Binary label
+    Defines the regularized cross-entropy loss function used for logistic regression.
+    :param regularization_strength: L2 regularization strength hyperparameter (denoted as λ in class notes)
+    :param Y: Actual labels
     :param y_hat: Predicted labels
     """
-    function = np.mean(-Y * np.log(y_hat) - (1-Y)*np.log(1 - y_hat))
-    return function
+    standard_function = np.mean(-Y * np.log(y_hat) - (1-Y)*np.log(1 - y_hat))
+    regularized_function = standard_function + (regularization_strength * )
+
+
+
+
+# DUMMY DATASET, TO UPDATE BEFORE SUBMISSION
+url = "https://raw.githubusercontent.com/tomdumulong/551-Datasets/refs/heads/main/day.csv"   # TO CHANGE
+spam_dataset = pd.read_csv(url)
+X = spam_dataset.drop("cnt", axis=1) # Design matrix (TO UPDATE)
+y = spam_dataset["cnt"] # Target vector (TO UPDATE)
+
+X = X.to_numpy()
+y = y.to_numpy()
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size = 0.05, random_state = 551)
 
 
