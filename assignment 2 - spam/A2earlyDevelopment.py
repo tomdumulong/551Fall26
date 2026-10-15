@@ -37,6 +37,7 @@ def gradient_logistic_regression(X, Y, W):
     return gradient
 
 
+# Core class 1 of 2
 class l2_SGD_LogisticRegression:
 
     def __init__(self, learning_rate, epochs, batch_size, regularization_strength, add_bias, history):
@@ -124,6 +125,7 @@ class l2_SGD_LogisticRegression:
         return W
 
 
+# Core class 2 of 2
 class LogisticRegression:
 
     def __init__(self, add_bias, W):
