@@ -22,60 +22,102 @@ def logistic(x):
 
 
 # Helper function #2
-def gradient_logistic_regression(x, y, w):
+def gradient_logistic_regression(X, Y, W):
     """
     Defines the logistic regression gradient.
-    :param x: Instance
-    :param y: Binary label
-    :param w: Weights
+    :param X: Design matrix
+    :param Y: Target vector
+    :param W: Weights
     :return: Logistic regression gradient
     """
-    N, D = x.shape   # Assign integer values of array's shape to variables N and D
-    y_hat = logistic(x.dot(w))   # Predicted labels
-    gradient = np.dot(np.transpose(x), y - y_hat) / N   # lr gradient closed-form derived in lectures
+    N, D = X.shape   # Assign integer values of array's shape to variables N and D
+    y_hat = logistic(X.dot(W))   # Predicted labels
+    gradient = np.dot(np.transpose(X), y_hat - Y) / N   # closed-form of logistic regression gradient derived in class
 
     return gradient
 
 
-class SGD_LogisticRegression:
+class l2_SGD_LogisticRegression:
 
-    def __init__(self, learning_rate, epochs, batch_size):
+    def __init__(self, learning_rate, epochs, batch_size, regularization_strength, add_bias, history):
         """
-        Initializes the stochastic gradient descent algorithm for a logistic regression model.
-        :param learning_rate:
-        :param epochs:
-        :param batch_size:
+        Initializes the stochastic gradient descent algorithm with L2 regularization for a logistic regression model.
+        :param learning_rate: Hyperparameter used in all iterations of the stochastic gradient descent algorithm.
+        :param epochs: Number of epochs, where an epoch is defined as one pass over all instances of the dataset.
+        :param batch_size: Number of instances per batch, where a batch is defined as a subset of the dataset.
+        :param add_bias: Adds a bias column added to the design matrix, up to the decision of the user.
+        :type add_bias: bool
+        :param history: Defines whether to store the history of the weights obtained over time with SGD algorithm.
         """
         self.learning_rate = learning_rate
         self.epochs = epochs
         self.batch_size = batch_size
+        self.regularization_strength = regularization_strength
+        self.add_bias = add_bias
+        self.history = history
+
+        # If activated, initializes an empty list which will store the weights obtained over time with SGD algorithm.
+        # It can come in handy for visualization later on.
+        if history:
+            self.weights_history_log = []
+
+    def add_bias_column(self, X):
+        """
+        Appends a column with all values of "1" to the design matrix X.
+        :param X: Design matrix
+        :return: X, the design matrix, in correct shape with (or without) bias column.
+        """
+        # Handles case where the design matrix is a 1-d numpy array; returns in shape (N,1)
+        if X.ndim == 1:
+            X = X.reshape(-1, 1)
+
+        # If adding bias w_0 is requested, append a column with N values, all set to "1"
+        if self.add_bias:
+            X = np.column_stack([X, np.ones(X.shape[0])])
+
+        return X
 
     def start(self, X, Y, W):
         """
-
+        Put the L2-regularized SGD algorithm in motion.
+        Convention used for lambda is "λ * square of L2 norm of the weights", which generates the
+        additional "2λw" term in the gradient expression.
         :param X: Design matrix
         :param Y: Target vector
         :param W: Weights
-        :return:
+        :return: Optimized weights
         """
         N, D = X.shape   # Assign integer values of array's shape to variables N and D
-        epoch_count = 0     # Number of epochs limits the number of SGD iterations, i.e., SGD stop delimiter variable
+        epoch_count = 0     # Number of epochs limits the number of SGD iterations
 
         while epoch_count < self.epochs:
             permutation_551 = rng.permutation(X.shape[0])   # Generates a permutation used for shuffling
             X = X[permutation_551]   # Shuffle design matrix with said permutation
             Y = Y[permutation_551]   # Shuffle target vector with said permutation
 
+            # For loop, where each iteration corresponds to one gradient descent iteration.
             for i in range(math.ceil(N/self.batch_size)):
-                start_index = i*self.batch_size
+                start_index = i * self.batch_size
 
-                # Slice design matrix + target vector into  N/batch_size mini-batches
+                # Slice design matrix + target vector into "N / batch_size" mini-batches
                 X_batch = X[start_index: start_index + self.batch_size]
                 Y_batch = Y[start_index: start_index + self.batch_size]
 
                 # Perform stochastic gradient descent on batch i
                 mini_batch_gradient = gradient_logistic_regression(X_batch, Y_batch, W)
-                W = W - (self.learning_rate * mini_batch_gradient) # Update the weights after SGD iteration
+
+                # Derivative of additional L2 regularization term, which is part of L2-regularized
+                # gradient of linear regression.
+                penalty = 2 * self.regularization_strength * W   # Convention mentioned in docstring
+                if self.add_bias:
+                    penalty[-1] = 0.0   # If the bias was added, do not penalize of course!
+
+                # Update the weights after SGD iteration, including the L2 penalty derivative
+                W = W - (self.learning_rate * (mini_batch_gradient + penalty))
+
+                # Keep data available for future plots, if need be.
+                if self.history:
+                    self.weights_history_log.append(W)
 
             epoch_count += 1
 
@@ -87,7 +129,7 @@ class LogisticRegression:
     def __init__(self, add_bias, W):
         """
         Initializes the logistic regression model, with possibility of adding a bias.
-        :param add_bias:
+        :param add_bias: Adds a bias column added to the design matrix, up to the decision of the user.
         :type add_bias: bool
         :param W: Weights
         """
@@ -97,9 +139,8 @@ class LogisticRegression:
     def add_bias_column(self, X):
         """
         Appends a column with all values of "1" to the design matrix X.
-
-        :param self:
         :param X: Design matrix
+        :return: X, the design matrix, in correct shape with (or without) bias column.
         """
         # Handles case where the design matrix is a 1-d numpy array; returns in shape (N,1)
         if X.ndim == 1:
@@ -109,45 +150,70 @@ class LogisticRegression:
         if self.add_bias:
             X = np.column_stack([X, np.ones(X.shape[0])])
 
+        return X
+
     def fit(self, X, Y, optimizer):
         """
-
-        :param X:
-        :param Y:
-        :param optimizer: Instance of the class SGD_LogisticRegression
-        :return:
+        Returns optimal weights w_i for 1<=i<=X.shape[0] via L2-regularized SGD.
+        :param X: Design matrix
+        :param Y: Target vector
+        :param optimizer: Instance of the class l2_SGD_LogisticRegression
         """
         if self.add_bias:
-            self.add_bias_column(X)
+            X = self.add_bias_column(X)
 
         N, D = X.shape
         initial_weights = np.zeros(D)   # Set all weights to 0 as initial starting point
 
-        self.W = optimizer.start(X, Y, initial_weights)   # Find final weights via stochastic gradient descent algorithm
+        # Find final weights via stochastic gradient descent algorithm
+        self.W = optimizer.start(X, Y, initial_weights)
 
 
     def predict(self, X):
         """
-        Description
-        :param X:
-        :return:
+        Predicts future target values "y_hat" based on learnt logistic regression model.
+        :param X: Design matrix
+        :return: Predicted target values.
         """
         if self.add_bias:
-            self.add_bias_column(X)
+            X = self.add_bias_column(X)
 
         logit = X @ self.W
         y_hat = logistic(logit)
 
+        return y_hat
 
-def regularized_cross_entropy_loss_function(Y, y_hat, regularization_strength):
-    """"
-    Defines the regularized cross-entropy loss function used for logistic regression.
-    :param regularization_strength: L2 regularization strength hyperparameter (denoted as λ in class notes)
-    :param Y: Actual labels
-    :param y_hat: Predicted labels
-    """
-    standard_function = np.mean(-Y * np.log(y_hat) - (1-Y)*np.log(1 - y_hat))
-    regularized_function = standard_function + (regularization_strength * )
+    def l2_cross_entropy_loss(self, Y, y_hat, regularization_strength, W):
+        """
+        Defines the L2 regularized cross-entropy loss function used for logistic regression.
+        Convention used for lambda is "λ * square of L2 norm of the weights", which generates the
+        additional "2λw" term in the gradient expression.
+        :param Y: Actual labels
+        :param y_hat: Predicted labels
+        :param regularization_strength: L2 regularization strength hyperparameter (denoted as "λ" in class notes)
+        :param W: Weights
+        :return: L2 regularized cross-entropy loss
+        """
+        if np.shape(Y) != np.shape(y_hat):
+            raise ValueError("Y and y_hat must have same shape to avoid NxN array")
+
+        # Avoid penalizing the bias column with L2 penalty.
+        if self.add_bias:
+            penalty = regularization_strength * np.sum(np.square(W[:-1]))   # Remove bias from penalty
+        else:
+            penalty = regularization_strength * np.sum(np.square(W))
+
+        standard_function = np.mean(-Y * np.log(y_hat) - (1 - Y) * np.log(1 - y_hat))
+        regularized_function = standard_function + penalty
+
+        # Returns a float value.
+        return regularized_function
+
+
+
+
+
+
 
 
 
@@ -163,4 +229,7 @@ y = y.to_numpy()
 
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size = 0.05, random_state = 551)
 
+model = LogisticRegression(add_bias= True)
 
+model.fit(X_train, y_train)
+y_hat_train = model.predict(X_train)
