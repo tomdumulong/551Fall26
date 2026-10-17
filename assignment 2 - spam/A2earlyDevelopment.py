@@ -7,7 +7,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
 import math
-rng = np.random.default_rng(seed = 2026) # Changed "RANDOM_SEED" from guidelines to "seed".
+RANDOM_SEED = 2026
+rng = np.random.default_rng(RANDOM_SEED) # Changed "RANDOM_SEED" from guidelines to "seed".
 
 
 # Helper function #1

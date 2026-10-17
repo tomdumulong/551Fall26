@@ -42,3 +42,15 @@ print(t.shape[0])
 #     regularized_function = standard_function + penalty
 #
 #     return regularized_function
+
+
+def test(a,b,c):
+    """
+    fucko just trying to cut the line
+    cleanly
+    :param a: something along a line that is
+              too long
+    :param b: another something
+    :param c: and one more something
+    :return: None
+    """
