@@ -23,3 +23,4 @@ tester = pd.read_csv(url)
 # Some print statements, ignore.
 print(dataset_with_features_names.head())
 print(tester.head())
+print(features_names)
