@@ -14,7 +14,7 @@ features_names = pd.read_csv(features_names, header=None)[0].to_list()
 features_names.pop() # Remove target feature from the features names; if reference needed, use target vector.
 
 
-# DATA PREPROCESSING
+# STEP 1 OF 2: DATA PREPROCESSING
 # 1. Look for "None" or "NaN"
 print(pd.isna(dataset_551_A2).any(axis="index"))
 
@@ -30,8 +30,8 @@ for feature in features_names:
             # Returns the dataset_551_A2 row in which one of problematic values was found
             print(dataset_551_A2[dataset_551_A2[feature]==value])
 
-# Good news is that according to authors of dataset, there should not be any missing value, and both isna() call
-# and search for mainstream placeholders above actually returned no match. So far, so good...
+# According to authors of dataset, there should not be any missing value, and both isna() call
+# and search for mainstream placeholders above returned no match. So far, so good...
 
 
 # 3. No one-hot encoding required:
@@ -44,28 +44,31 @@ for feature in features_names:
 # DATA PREPROCESSING CONCLUSION:
 # dataset_551_A2 is approved for assignment usage. We next need to split with a 5/95 ratio (5% train, 95% test).
 
-
-# 4. Separate target from dataset and establish design matrix + target vector
+# STEP 2 OF 2: NORMALIZATION
+# 1. Separate target from dataset and establish design matrix + target vector
 X = dataset_551_A2.drop("spam", axis = 1) # Design matrix
 Y = dataset_551_A2["spam"] # Target vector
 
 
-# 3. Split into train/test sets (assignment requires a "5 train / 95 test" ratio) + extract mean/std from train set
-# I'll take the mean and std out of EACH column of the train set and standardize the entire (initial) dataset with
-# those mean/std values, so that no data leakage happens from the test set.
+# 2. Split into train/test sets (assignment requires a "5 train / 95 test" ratio) + mean/std extraction of train set
 X = X.to_numpy() # Convert to numpy object, almost forgot to do it in A1, was about to do the same again here...
 Y = Y.to_numpy() # Idem
 
 # Now, split
 X_train, X_test, Y_train, Y_test = train_test_split(X, Y, train_size = 0.05, random_state = RANDOM_SEED)
 
-# Extract values from train set only; DO NOT TOUCH THE TEST SET
+# Extract values from train set only; DO NOT TOUCH THE TEST SET YET!
 train_mean_values = X_train.mean(axis = 0) # Numpy array of shape (57, ) with the mean values of all columns
 train_std_values = X_train.std(axis = 0) # Numpy array of shape (57, ) with the std values of all columns
 
 
-# 4. Time to standardize the data (zero mean, unit variance) with extracted mean/std values above:
-for i, feature in enumerate(features_names):
-    dataset_551_A2[feature] = ( (dataset_551_A2[feature] - train_mean_values[i]) / train_std_values[i])
-print(dataset_551_A2.head())
-print(dataset_551_A2["capital_run_length_total"].mean(axis=0))
+# 3. Normalization
+X_train_normalized = (X_train - train_mean_values) / train_std_values
+print(f"Here is the mean value we're looking to monitor (should be 0): {X_train_normalized.mean()}")
+print(f"Here is the std value we're looking to monitor (should be 1): {X_train_normalized.std()}")
+
+X_test_normalized = (X_test - train_mean_values) / train_std_values
+print(f"Obviously this mean value from test set should not be 0: {X_test_normalized.mean()}")
+print(f"Obviously this std value from test set should not be 1:: {X_test_normalized.std()}")
+
+# We notice some floating point imprecision, which may lead to unstability. More details in report.
