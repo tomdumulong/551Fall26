@@ -72,8 +72,8 @@ train_to_test_ratio = 0.05 # Needs 5% for train set, 95% for test set
 split_index = int(train_to_test_ratio * X.shape[0])
 
 # Generate train and test sets
-X_train, y_train = X[:split_index], Y[:split_index]
-X_test, y_test = X[split_index:], Y[split_index:]
+X_train, Y_train = X[:split_index], Y[:split_index]
+X_test, Y_test = X[split_index:], Y[split_index:]
 
 # Extract values from train set only; DO NOT TOUCH THE TEST SET YET!
 train_mean_values = X_train.mean(axis = 0) # Numpy array of shape (57, ) with the mean values of all columns
@@ -87,7 +87,9 @@ X_test = (X_test - train_mean_values) / train_std_values   # Normalize with mean
 
 
 # Verify normalization worked out.
-print(f"Here is the mean value we're looking to monitor (should be 0): {X_train.mean()}")
-print(f"Here is the std value we're looking to monitor (should be 1): {X_train.std()}")
-print(f"Obviously this mean value from test set should not be 0. It turns out to be {X_test.mean()}")
-print(f"Obviously this std value from test set should not be 1. It turns out to be {X_test.std()}")
+# print(f"Here is the mean value we're looking to monitor (should be 0): {X_train.mean()}")
+# print(f"Here is the std value we're looking to monitor (should be 1): {X_train.std()}")
+# print(f"Obviously this mean value from test set should not be 0. It turns out to be {X_test.mean()}")
+# print(f"Obviously this std value from test set should not be 1. It turns out to be {X_test.std()}")
+# print(f"shape of train {X_train.shape}")
+# print(f"shape of test {X_test.shape}")

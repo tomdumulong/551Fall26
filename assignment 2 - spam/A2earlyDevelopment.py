@@ -129,7 +129,7 @@ class l2_SGD_LogisticRegression:
 # Core class 2 of 2
 class LogisticRegression:
 
-    def __init__(self, add_bias, W):
+    def __init__(self, add_bias):
         """
         Initializes the logistic regression model, with possibility of adding a bias.
         :param add_bias: Adds a bias column added to the design matrix, up to the decision of the user.
@@ -166,7 +166,7 @@ class LogisticRegression:
             X = self.add_bias_column(X)
 
         N, D = X.shape
-        initial_weights = np.zeros(D)   # Set all weights to 0 as initial starting point
+        initial_weights = np.zeros(D)   # Set all weights to 0 as initial starting point (optimizer init. requires it!)
 
         # Find final weights via stochastic gradient descent algorithm
         self.W = optimizer.start(X, Y, initial_weights)
@@ -206,6 +206,9 @@ class LogisticRegression:
         else:
             penalty = regularization_strength * np.sum(np.square(W))
 
+        # Add clipping to avoid log(0)
+        np.clip(y_hat, 1e-15, 1 - 1e-15, out = y_hat)
+
         standard_function = np.mean(-Y * np.log(y_hat) - (1 - Y) * np.log(1 - y_hat))
         regularized_function = standard_function + penalty
 
@@ -221,18 +224,40 @@ class LogisticRegression:
 
 
 
-# DUMMY DATASET, TO UPDATE BEFORE SUBMISSION
-url = "https://raw.githubusercontent.com/tomdumulong/551-Datasets/refs/heads/main/day.csv"   # TO CHANGE
-spam_dataset = pd.read_csv(url)
-X = spam_dataset.drop("cnt", axis=1) # Design matrix (TO UPDATE)
-y = spam_dataset["cnt"] # Target vector (TO UPDATE)
+# # DUMMY DATASET, TO UPDATE BEFORE SUBMISSION
+# url = "https://raw.githubusercontent.com/tomdumulong/551-Datasets/refs/heads/main/day.csv"   # TO CHANGE
+# spam_dataset = pd.read_csv(url)
+# X = spam_dataset.drop("cnt", axis=1) # Design matrix (TO UPDATE)
+# y = spam_dataset["cnt"] # Target vector (TO UPDATE)
+#
+# X = X.to_numpy()
+# y = y.to_numpy()
+#
+# X_train, X_test, y_train, y_test = train_test_split(X, y, test_size = 0.05, random_state = 551)
+#
+# model = LogisticRegression(add_bias= True)
+#
+# model.fit(X_train, y_train)
+# y_hat_train = model.predict(X_train)
 
-X = X.to_numpy()
-y = y.to_numpy()
 
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size = 0.05, random_state = 551)
+# SOME TESTING DONE ON MY END
+from moreDataCleaning import X_train, X_test, Y_train, Y_test
 
-model = LogisticRegression(add_bias= True)
+model_0 = LogisticRegression(add_bias = False)
 
-model.fit(X_train, y_train)
-y_hat_train = model.predict(X_train)
+# Use initial hyperparameters values suggested by TAs for first round of tests (as seen on MyCourses)
+optimizer0 = l2_SGD_LogisticRegression(0.1, 200, 16, 0.01,
+                                       add_bias = False, history = False)
+
+# Optimizers with different values
+optimizer01 = l2_SGD_LogisticRegression(1, 100, 32, 0.1,
+                                       add_bias = False, history = False)
+optimizer02 = l2_SGD_LogisticRegression(0.1, 200, 1, 0.01,
+                                       add_bias = False, history = False)
+
+model_0.fit(X_train, Y_train, optimizer02)
+y_hat_values = model_0.predict(X_test)
+
+print(f"Cross entropy loss value for optimizer0: {model_0.l2_cross_entropy_loss(Y_test, y_hat_values,
+                                                                                0.01, model_0.W)}")
