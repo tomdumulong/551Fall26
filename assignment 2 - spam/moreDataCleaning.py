@@ -1,6 +1,10 @@
+# COMP 551 - APPLIED MACHINE LEARNING
+# Assignment 2 Data preprocessing code
+# Due date: October 26, 2026
+# Group 30: Adam DESJARDINS, Tom DUMULONG, Kiana NGAI
+
 import pandas as pd
 import numpy as np
-from sklearn.model_selection import train_test_split # Only thing from scikit-learn used for data preprocessing
 RANDOM_SEED = 2026
 rng = np.random.default_rng(RANDOM_SEED)
 
@@ -55,41 +59,3 @@ for feature in features_names:
 # dataset_551_A2 is approved for assignment usage. We next need to split with a 5/95 ratio (5% train, 95% test).
 # That step was however put directly in the notebook for simplicity.
 
-
-# STEP 3 OF 3: NORMALIZATION
-X = dataset_551_A2.drop("spam", axis = 1) # Design matrix
-Y = dataset_551_A2["spam"] # Target vector
-
-X = X.to_numpy()
-Y = Y.to_numpy()
-permutation_551 = rng.permutation(X.shape[0]) # Use seed provided by TAs.
-
-# Shuffle design matrix X and target vector y, via the (same) obtained permutation right above
-X = X[permutation_551]
-Y = Y[permutation_551]
-
-train_to_test_ratio = 0.05 # Needs 5% for train set, 95% for test set
-split_index = int(train_to_test_ratio * X.shape[0])
-
-# Generate train and test sets
-X_train, Y_train = X[:split_index], Y[:split_index]
-X_test, Y_test = X[split_index:], Y[split_index:]
-
-# Extract values from train set only; DO NOT TOUCH THE TEST SET YET!
-train_mean_values = X_train.mean(axis = 0) # Numpy array of shape (57, ) with the mean values of all columns
-train_std_values = X_train.std(axis = 0) # Numpy array of shape (57, ) with the std values of all columns
-
-# Bottom line is that we notice some floating point imprecision, which may lead to unstability later.
-# More details in report.
-
-X_train = (X_train - train_mean_values) / train_std_values   # Normalize with mean, std values from train set
-X_test = (X_test - train_mean_values) / train_std_values   # Normalize with mean, std values from train set
-
-
-# Verify normalization worked out.
-# print(f"Here is the mean value we're looking to monitor (should be 0): {X_train.mean()}")
-# print(f"Here is the std value we're looking to monitor (should be 1): {X_train.std()}")
-# print(f"Obviously this mean value from test set should not be 0. It turns out to be {X_test.mean()}")
-# print(f"Obviously this std value from test set should not be 1. It turns out to be {X_test.std()}")
-# print(f"shape of train {X_train.shape}")
-# print(f"shape of test {X_test.shape}")
