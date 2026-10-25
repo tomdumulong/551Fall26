@@ -57,6 +57,7 @@ class l2_SGD_LogisticRegression:
         self.regularization_strength = regularization_strength
         self.add_bias = add_bias
         self.history = history
+        self.momentum = 0.0   # Creativity task (for now, momentum = 0.0 so things remain at standard L2 SGD)
 
         # If activated, initializes an empty list which will store the weights obtained over time with SGD algorithm.
         # It can come in handy for visualization later on.
@@ -125,6 +126,59 @@ class l2_SGD_LogisticRegression:
 
         return W
 
+    # Creativity Task
+    def start_include_momentum(self, X, Y, W, beta):
+        """
+        Creativity Task: Visualization of Momentum Effect on Assignment Results When Implemented in L2 SGD Algorithm.
+        Function is similar to start() function above, except it is modified with a running average of gradients
+        seen so far.
+        :param X: Design matrix
+        :param Y: Target vector
+        :param W: Weights
+        :param beta: Numerical value used to compute the gradient running average, that which is
+         subsequently used in the gradient update.
+        :return: Optimized weights (with momentum)
+        """
+        self.momentum = beta   # Change initial value of 0.0 for desired float momentum
+        N, D = X.shape   # Assign integer values of array's shape to variables N and D
+        epoch_count = 0     # Number of epochs limits the number of SGD iterations
+        running_average = np.zeros_like(W)   # Initialize the first running average as array of 0, same shape as W
+
+        while epoch_count < self.epochs:
+            permutation_551 = rng.permutation(X.shape[0])   # Generates a permutation used for shuffling
+            X = X[permutation_551]   # Shuffle design matrix with said permutation
+            Y = Y[permutation_551]   # Shuffle target vector with said permutation
+
+            # For loop, where each iteration corresponds to one gradient descent iteration.
+            for i in range(math.ceil(N/self.batch_size)):
+                start_index = i * self.batch_size
+
+                # Slice design matrix + target vector into "N / batch_size" mini-batches
+                X_batch = X[start_index: start_index + self.batch_size]
+                Y_batch = Y[start_index: start_index + self.batch_size]
+
+                # Perform stochastic gradient descent on batch i
+                mini_batch_gradient = gradient_logistic_regression(X_batch, Y_batch, W)
+
+                # Derivative of additional L2 regularization term, which is part of L2-regularized
+                # gradient of logistic regression.
+                penalty = 2 * self.regularization_strength * W   # Convention mentioned in docstring
+                if self.add_bias:
+                    penalty[-1] = 0.0   # If the bias was added, do not penalize of course!
+
+                # Update the weights after SGD iteration, including the L2 penalty derivative
+                running_average = ((self.momentum * running_average) + (1 - self.momentum) *
+                                   (mini_batch_gradient + penalty))
+                W = W - (self.learning_rate * running_average)
+
+                # Keep data available for future plots, if need be.
+                if self.history:
+                    self.weights_history_log.append(W)
+
+            epoch_count += 1
+
+        return W
+
 
 # Core class 2 of 2
 class LogisticRegression:
@@ -171,6 +225,25 @@ class LogisticRegression:
         # Find final weights via stochastic gradient descent algorithm
         self.W = optimizer.start(X, Y, initial_weights)
 
+    # Creativity Task
+    def fit_include_momentum(self, X, Y, optimizer, beta):
+        """
+        Creativity Task: Visualization of Momentum Effect on Assignment Results When Implemented in L2 SGD Algorithm.
+        Function is similar to fit() function above, except it is modified to use the momentum L2 SGD algorithm via
+        start_include_momentum() function in class # 1 of 2, i.e., class l2_SGD_LogisticRegression.
+        Returns optimal weights w_i for 1<=i<=X.shape[0] via L2-regularized SGD with momentum.
+        :param X: Design matrix
+        :param Y: Target vector
+        :param optimizer: Instance of the class l2_SGD_LogisticRegression
+        """
+        if self.add_bias:
+            X = self.add_bias_column(X)
+
+        N, D = X.shape
+        initial_weights = np.zeros(D)  # Set all weights to 0 as initial starting point (optimizer init. requires it!)
+
+        # Find final weights via stochastic gradient descent algorithm
+        self.W = optimizer.start_include_momentum(X, Y, initial_weights, beta)
 
     def predict(self, X):
         """
@@ -222,6 +295,7 @@ from moreDataCleaning import X_train, X_test, Y_train, Y_test
 # Generate two identical test models that differ only for their regularization property
 model0_regularized = LogisticRegression(add_bias = False)
 model0_no_regularization = LogisticRegression(add_bias = False)
+model0_momentum = LogisticRegression(add_bias = False)
 
 # Generate gradient descent objects. Use initial hyperparameters values suggested by TAs for first round
 # of tests (as seen on MyCourses)
@@ -230,12 +304,20 @@ optimizer0_regularization = l2_SGD_LogisticRegression(0.1, 200, 1,
 optimizer0_no_regularization = l2_SGD_LogisticRegression(0.1, 200, 1,
                                                          0, add_bias = False, history = True)
 
+optimizer0_momentum = l2_SGD_LogisticRegression(0.1, 200, 1,
+                                                0.01, add_bias = False, history = True)
+
 # Training
 model0_regularized.fit(X_train, Y_train, optimizer0_regularization)
 y_hat_values = model0_regularized.predict(X_test)
 
 model0_no_regularization.fit(X_train, Y_train, optimizer0_no_regularization)
 y_hat_values_no_regularization = model0_no_regularization.predict(X_test)
+
+# Value of 0.9 was chosen because it was mentioned in the typed lecture notes this is often used
+# in usage. Let's see where this leads...
+model0_momentum.fit_include_momentum(X_train, Y_train, optimizer0_momentum, 0.9)
+y_hat_values_momentum = model0_momentum.predict(X_test)
 
 # Gather cross-entropy data that will be used for plot #1 (regularization effect on cross-entropy loss)
 ce_regularized_values = []
@@ -278,6 +360,13 @@ for value in optimizer0_no_regularization.weights_history_log:
     # Append value derived with accuracy formula seen in lectures
     accuracy_values_no_regularization.append((TP + TN) / (P + N))
 
+# Gather momentum data that will be used for plot #3 (momentum effect on cross-entropy loss, only regularization shown)
+momentum_values = []
+for value in optimizer0_momentum.weights_history_log:
+    y_hat_step = logistic(X_train @ value)
+    mom_val = model0_momentum.l2_cross_entropy_loss(Y_train, y_hat_step,0, value)
+    momentum_values.append(mom_val)
+
 
 # Generate plot #1 (regularization effect on cross-entropy loss)
 x1 = np.arange(1, len(ce_regularized_values) + 1)
@@ -301,6 +390,19 @@ plt.xlabel("SGD Update Steps")
 plt.ylabel("Accuracy")
 plt.title("Regularization Effect On Accuracy Over SGD Updates \n" +
           r"(both models at $\alpha$ = 0.1, 200 epochs, batch size of 1)", fontsize = "medium")
+plt.tight_layout()
+plt.legend()
+plt.show()
+
+# Generate plot #3 (momentum effect on cross-entropy loss, batch size of 1)
+x1 = np.arange(1, len(ce_regularized_values) + 1)
+x2 = np.arange(1, len(momentum_values) + 1)
+plt.plot(x1, ce_regularized_values, label = r"No momentum model")
+plt.plot(x2, momentum_values, label = r"Model with momentum ")
+plt.xlabel("SGD Update Steps")
+plt.ylabel("Training Cross Entropy Loss \n(standard function, no regularization)")
+plt.title("Momentum Effect On Cross-Entropy Loss Over SGD Updates \n" +
+          r"(both models at $\alpha$ = 0.1, 200 epochs, batch size of 1, $\lambda$ = 0.01)", fontsize = "medium")
 plt.tight_layout()
 plt.legend()
 plt.show()
