@@ -60,3 +60,39 @@ for feature in features_names:
 # and normalize the data.
 # Those steps were however put directly in the notebook for simplicity.
 
+# delete later, don't push what's below to associated repository.
+# Preprocessed dataset was uploaded in a GitHub repository, imported via a raw URL,
+# i.e., TA's don't have to bother importing anything to grade this assignment, it can
+# be graded right out of the box.
+url = "https://raw.githubusercontent.com/tomdumulong/551-Datasets/refs/heads/main/dataset_551_Assignment2.csv"
+dataset_551_A2 = pd.read_csv(url)
+
+X = dataset_551_A2.drop("spam", axis = 1) # Design matrix
+Y = dataset_551_A2["spam"] # Target vector
+
+X = X.to_numpy()
+Y = Y.to_numpy()
+permutation_551 = rng.permutation(X.shape[0]) # Use seed provided by TAs.
+
+# Shuffle design matrix X and target vector y, via the (same) obtained permutation
+# right above
+X = X[permutation_551]
+Y = Y[permutation_551]
+
+train_to_test_ratio = 0.05 # Needs 5% for train set, 95% for test set
+split_index = int(train_to_test_ratio * X.shape[0])
+
+# Generate train and test sets
+X_train, Y_train = X[:split_index], Y[:split_index]
+X_test, Y_test = X[split_index:], Y[split_index:]
+
+# Extract values from train set only; DO NOT TOUCH THE TEST SET YET!
+# Numpy array of shape (57, ) with the mean values of all columns
+train_mean_values = X_train.mean(axis = 0)
+# Numpy array of shape (57, ) with the std values of all columns
+train_std_values = X_train.std(axis = 0)
+
+# Normalize with mean, std values from train set
+X_train = (X_train - train_mean_values) / train_std_values
+# Normalize with mean, std values from train set
+X_test = (X_test - train_mean_values) / train_std_values
