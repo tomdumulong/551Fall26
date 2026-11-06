@@ -33,10 +33,11 @@ def evaluate_acc(y, y_hat):
 
 # Class 1 of 2
 class GradientDescent:
-    def __init__(self, learning_rate, ):
+    def __init__(self, learning_rate, +?):
         self.learning_rate = learning_rate
 
     def start(self, ):
+        pass
 
 # Class 2 of 2
 class MLP():
@@ -75,24 +76,27 @@ class MLP():
             :return:
             """
             N, D = x.shape
-            input = x
-            neuron_history = []   # Keep track of neurons (could be useful for future reference)
+            neuron_history = []   # Keep track of neurons (useful for future reference)
 
             # Forward pass
+            input = x   # Initialize the input with desired function parameter
             for i in range(self.HL):
                 preactivation = np.dot(input, parameters[i] - 1)
                 neuron = self.activation_function(preactivation)
                 input = neuron
 
                 neuron_history.append(neuron)
-
             # Compute output prediction ŷ via the last neuron and weight before output layer
             last_index = self.HL - 1
             y_hat = self.final_layer_activation_function(np.dot(neuron_history[last_index],
                                                                 self.parameters[last_index]))
 
             # Backward pass (backpropagation)
-
+            parameters_derivatives = []
+            dy = y_hat - y[last_index]   # Output layer gradient
+            for i in range(self.HL, -1, -1):
+                dw = np.dot(neuron_history[i].T, dy) / N   # Gradient for output weights W^{i}
+                dz = np.outer(dy, parameters[i])   # Weight-proportional output error distribution across hidden units
 
         initial_parameters = []
         for i in range(self.HL + 1):
