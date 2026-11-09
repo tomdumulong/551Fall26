@@ -48,7 +48,7 @@ class MLP():
     """"
     hell
     """
-    def __init__(self, X, HU, HL, SGD, activation_function, final_layer_activation_function,
+    def __init__(self, X, HU, HL, activation_function, final_layer_activation_function,
                  activation_function_derivative):
         """
         :param X: Input
@@ -60,7 +60,6 @@ class MLP():
         self.X = X
         self.HU = HU
         self.HL = HL
-        self.SGD = SGD
         self.activation_function = activation_function
         self.final_layer_activation_function = final_layer_activation_function
         self.activation_function_derivative = activation_function_derivative
