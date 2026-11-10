@@ -69,6 +69,7 @@ class MLP():
         """"
         optimizer is a gradient descent object"""
         N, D = X.shape
+        nb_classes = Y.shape[1]
 
         # Initially wanted to have the gradient function outside (as a helper function) until I realized some MLP
         # properties (e.g., activation function) were required for it -> just better off using self."..." instead.
@@ -76,8 +77,8 @@ class MLP():
             """
             :param x: Initial input features array (N, D)
             :param y: Labels array (N, )
-            :param parameters: List containing weights found across MLP model ("self.HU + 1"-many elements)
-            :return:
+            :param parameters: List containing weights found across MLP model
+            :return: List of gradients
             """
             N, D = x.shape
             neuron_history = [x]   # Keep track of neurons + initial input "x" added from the start
@@ -90,10 +91,9 @@ class MLP():
                 input = neuron
 
                 neuron_history.append(neuron)
+
             # Compute output prediction ŷ via the last neuron and weight before output layer
-            # last_index = self.HL
-            y_hat = self.final_layer_activation_function(np.dot(neuron_history[self.HL],
-                                                                self.parameters[self.HL]))
+            y_hat = self.final_layer_activation_function(np.dot(neuron_history[self.HL], parameters[self.HL]))
 
             # BACKWARD PASS (BACKPROPAGATION)
             # Parameters here are W^{i}, but since they could include bias, we use the term "parameters"
@@ -103,23 +103,43 @@ class MLP():
             # accommodate the output layer)
             parameters_derivatives = [None] * (self.HL + 1)   # List of gradients
 
-            # Backpropagation for output layer
-            dy = y_hat - y   # Error at output preactivation
+            # Backpropagation for output layer (to get things started)
+            dy = y_hat - y   # Error at output preactivation (NOT AT ACTIVATION)
             dw = np.dot(neuron_history[self.HL].T, dy) / N   # 1st weights gradient (goes in last table slot)
-            dz = np.outer(dy, neuron_history[self.HL])   # Error backpropagated to prev. layer (required by dw)
+            dz = np.dot(dy, parameters[self.HL].T)   # Error backpropagated to prev. layer (required by all dw_i)
             parameters_derivatives[self.HL] = dw  # Last slot is attributed dw (computed gradient #1)
 
             # Backpropagation for all hidden layers.
-            # One difference is
             for i in range(self.HL - 1, -1, -1):
-                preactivation_error =
-                dw = np.dot(neuron_history[i].T, dy) / N   # Gradient for output weights W^{i}
-                dz = np.outer(dy, parameters[i])   # Weight-proportional output error dist. across hidden units
-                dv = np.dot(x.T), dz*neuron_history[i]*(1-z)) / N
+                # Convert layer's output error through the activation derivative (this turns into error
+                # at preactivation stage)
+                preactivation_error = dz * self.activation_function_derivative(neuron_history[i + 1])
+
+                # Gradient for output weights W^{i}, also make sure to average just like for gradient
+                # of output layer (see dw just above for loop)
+                parameters_derivatives[i] = np.dot(neuron_history[i].T, preactivation_error) / N
+
+                # Pass the error one layer back; reused for next iteration.
+                dz = np.dot(preactivation_error, parameters[i].T)  # Weight-proportional output error dist. across hidden units
+
+            return parameters_derivatives   # Since parameters derivatives are the gradients, we return that obviously
 
         initial_parameters = []
         for i in range(self.HL + 1):
-            w = np.random.rand() * 0.01   # Initializes via random (small) weights to avoid symmetry in NN.
+            if i == 0:
+                nb_rows = D   # Parameter for input layer, which uses the input's number of columns
+            else:
+                nb_rows = self.HU
+
+            if i == self.HL:
+                nb_columns = nb_classes   # Parameter for output layer, which is based on number of classes
+            else:
+                nb_columns = self.HU
+
+            # Initializes via random (small) weights to avoid symmetry in NN.
+            # np.random.randn samples from univariate Gaussian distribution (i.e., includes
+            # negative values as well)
+            w = np.random.randn(nb_rows, nb_columns) * 0.01
             initial_parameters.append(w)
 
         # Find parameters via gradient descent algorithm
