@@ -129,11 +129,10 @@ class GradientDescent:
 # Class 2 of 2
 class MLP():
 
-    def __init__(self, X, HU, HL, activation_function, final_layer_activation_function,
-                 activation_function_derivative, initialization_method):
+    def __init__(self, HU, HL, activation_function, final_layer_activation_function,
+                 activation_function_derivative, initialization_method = "None"):
         """
         Initializes a multilayer perceptron model (scratch implementation)
-        :param X: Input
         :param HU: Number of hidden units
         :param HL: Number of hidden layers
         :param activation_function: Activation function of choice
@@ -141,7 +140,6 @@ class MLP():
         :param activation_function_derivative: Activation function derivative (must match activation function)
         :param initialization_method: String, either "glorot" or "he", else 0.01 is used
         """
-        self.X = X
         self.HU = HU
         self.HL = HL
         self.activation_function = activation_function
@@ -150,9 +148,19 @@ class MLP():
         self.parameters = None  # Later updated via gradient descent algorithm
         self.initialization_method = initialization_method
 
-    def fit(self, X, y, optimizer, regularization_method):
+        self.dropout_rate = None   # Will be initialized via the "fit" function
+
+    def fit(self, X, y, optimizer, regularization_method, dropout_rate = 0):
         """"
-        optimizer is a gradient descent object"""
+        :param X: Input
+        :param y: Labels
+        :param optimizer: Gradient descent optimizer object
+        :param regularization_method: String, either "l1" or "l2"
+        :param dropout_rate: Dropout rate used for dropout in the MLP model; defaults to 0, i.e., no dropout
+        """
+        if dropout_rate < 0 or dropout_rate > 1:
+            raise ValueError("Dropout rate should be between 0 and 1")
+        self.dropout_rate = dropout_rate
         N, D = X.shape
         nb_classes = y.shape[1]
 
@@ -166,19 +174,34 @@ class MLP():
             :return: List of gradients
             """
             N, D = x.shape
-            neuron_history = [x]   # Keep track of neurons + initial input "x" added from the start
+            neurons_history = [x]   # Keep track of neurons + initial input "x" added from the start
+            pre_dropout_activations = []   # Later used for activation derivatives
+            masks_values = []   # Contains masking values (either "0" or "1") for dropout
 
             # FORWARD PASS
-            input = x   # Initialize the input with desired function parameter
+            input = x   # Initialize the input with desired function parameters
             for i in range(self.HL):
                 preactivation = np.dot(input, parameters[i])
-                neuron = self.activation_function(preactivation)
-                input = neuron
+                neurons = self.activation_function(preactivation)
+                pre_dropout_activations.append(neurons)
 
-                neuron_history.append(neuron)
+                if self.dropout_rate > 0:
+                    # Create an array of mask values, where the probability p corresponds to the dropout rate
+                    masks = (rng.random(neurons.shape) >= self.dropout_rate) # All true/false
+                    masks = masks.astype(int) # Converted to integers (0, or 1)
+                else:
+                    # Returns an array with shape of "neurons" with all "1". This is basically equivalent to
+                    # no dropout at all since we'll multiply everything by 1 (i.e., all weights stay present)
+                    masks = np.ones_like(neurons)
+
+                masks_values.append(masks)
+
+                # Arrays multiplication; some weights will get masked as a result if dropout is activated
+                input = neurons * masks   # input for next round, i.e., output at layer is input for next layer
+                neurons_history.append(input)
 
             # Compute output prediction ŷ via the last neuron and weight before output layer
-            y_hat = self.final_layer_activation_function(np.dot(neuron_history[self.HL], parameters[self.HL]))
+            y_hat = self.final_layer_activation_function(np.dot(neurons_history[self.HL], parameters[self.HL]))
 
             # BACKWARD PASS (BACKPROPAGATION)
             # Parameters here are W^{i}, but since they could include bias, we use the term "parameters"
@@ -190,19 +213,22 @@ class MLP():
 
             # Backpropagation for output layer (to get things started)
             dy = y_hat - y   # Error at output preactivation (NOT AT ACTIVATION)
-            dw = np.dot(neuron_history[self.HL].T, dy) / N   # 1st weights gradient (goes in last table slot)
+            dw = np.dot(neurons_history[self.HL].T, dy) / N   # 1st weights gradient (goes in last table slot)
             dz = np.dot(dy, parameters[self.HL].T)   # Error backpropagated to prev. layer (required by all dw_i)
             parameters_derivatives[self.HL] = dw  # Last slot is attributed dw (computed gradient #1)
 
             # Backpropagation for all hidden layers.
             for i in range(self.HL - 1, -1, -1):
+                # If dropout was chosen in forward pass, make sure it's reflected in the error backpropagated to
+                # previous layer, i.e., make sure the masked weights are not having any effect on the previous layer
+                dz = dz * masks_values[i]
                 # Convert layer's output error through the activation derivative (this turns into error
                 # at preactivation stage)
-                preactivation_error = dz * self.activation_function_derivative(neuron_history[i + 1])
+                preactivation_error = dz * self.activation_function_derivative(pre_dropout_activations[i])
 
                 # Gradient for output weights W^{i}, also make sure to average just like for gradient
                 # of output layer (see dw just above for loop)
-                parameters_derivatives[i] = np.dot(neuron_history[i].T, preactivation_error) / N
+                parameters_derivatives[i] = np.dot(neurons_history[i].T, preactivation_error) / N
 
                 # Pass the error one layer back; reused for next iteration.
                 dz = np.dot(preactivation_error, parameters[i].T)  # Weight-proportional output error dist. across hidden units
@@ -258,7 +284,7 @@ class MLP():
         for i in range(self.HL):
 
             z = np.dot(x, self.parameters[i]) # Compute z by applying x to weights
-            x = self.activation_function(z) # Apply the result to activation function
+            x = self.activation_function(z) * (1- self.dropout_rate) # Apply the result to activation function
 
         # parameters[self.HL] is our final weight, we're applying our final version of x to it
         z = np.dot(x, self.parameters[self.HL])
