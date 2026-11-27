@@ -56,11 +56,52 @@ args = args.set_optimizer(name = "adamw_torch", learning_rate = 2e-5,
 trainer = Trainer(model = model, args = args, train_dataset = train_tokenized,
                      eval_dataset = val_tokenized, compute_metrics = validation_acc)
 
+# Train and monitor how long that takes
+start = time.time()
 trainer.train()
+elapsed = time.time() - start
 
+# List of training metrics logged in by trainer.train()
 log_values = trainer.state.log_history
 
-# Use list comprehensions, otherwise there'd be for loops all over
+# Use list comprehensions to keep track of loss/acc data, otherwise there'd be for-loops all over
 train_loss = [i["loss"] for i in log_values if "loss" in i]
 validation_loss = [i["eval_loss"] for i in log_values if "eval_loss" in i]
 validation_accuracy = [i["eval_accuracy"] for i in log_values if "eval_accuracy" in i]
+
+
+
+
+final_testing = trainer.predict(test_dataset = test_tokenized)
+print(final_testing.metrics["test_accuracy"])
+
+model_predictions = np.argmax(final_testing.predictions, axis=-1)
+misclassified = np.where(model_predictions !=  final_testing.label_ids)[0][:10]
+
+for value in misclassified:
+    print(f"Text: {test_set[int(value)]["text"]},", "True label:", final_testing.label_ids[value],
+          "Predicted label:", model_predictions[value])
+
+
+
+import matplotlib.pyplot as plt
+epochs = [1,2,3]
+
+# Generate plot #1 (Loss vs epochs)
+plt.plot(epochs, train_loss, label = r"Training Loss")
+plt.plot(epochs, validation_loss, label = r"Validation Loss")
+plt.xlabel("Epochs")
+plt.ylabel("Loss")
+plt.title("Training Loss and Validation Loss Over Epochs", fontsize = "medium")
+plt.tight_layout()
+plt.legend()
+plt.show()
+
+# Generate plot #2 (regularization effect on accuracy)
+plt.plot(epochs, validation_accuracy)
+plt.xlabel("Epochs")
+plt.ylabel("Validation Accuracy")
+plt.title("Validation Accuracy Over Epochs", fontsize = "medium")
+plt.tight_layout()
+plt.legend()
+plt.show()
