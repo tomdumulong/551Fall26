@@ -1,6 +1,6 @@
 Hello!
 
-This directory was used entirely by me when I was working on my part of the project; I wanted to keep track of all changes and also have a backup copy in case of issues with Pycharm.
+This directory was used entirely by me when I was working on my part of the project; I wanted to keep track of all changes and also have a backup copy in case of issues with PyCharm.
 
 The core of my work is in A2earlyDevelopment.py, and some data cleaning I did are in dataCleaning.py and moreDataCleaning.py.
 
