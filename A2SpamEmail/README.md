@@ -4,4 +4,4 @@ This directory was used entirely by me when I was working on my part of the proj
 
 The core of my work is in A2earlyDevelopment.py, and some data cleaning I did is in dataCleaning.py and moreDataCleaning.py.
 
-For the final submission of the group project with my work embedded with the work of Adam, and Kiana see the (Colab) notebook <a href="https://colab.research.google.com/drive/18evpuPyfHks_nl2FV8sDJCjmE-C5Q-2w?usp=sharing"> here.
+For the final submission of the group project with my work embedded with the work of Adam, and Kiana see the (Colab) notebook <a href="https://colab.research.google.com/drive/18evpuPyfHks_nl2FV8sDJCjmE-C5Q-2w?usp=sharing"> here. <a>
