@@ -63,6 +63,8 @@ def batch_iterator(X, y, batch_size=BATCH_SIZE, shuffle=False):
         yield X[b], y[b]
 
 
+# HERE
+# Tom's Task 3, parts 6-7
 import numpy as np
 import torch
 import torch.nn as nn
